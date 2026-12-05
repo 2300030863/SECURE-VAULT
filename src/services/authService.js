@@ -54,13 +54,13 @@ export const authService = {
   },
 
   /**
-   * Send inline registration email verification OTP code
+   * Send inline registration email verification OTP code & one-click link
    */
-  async sendEmailOtp(email) {
+  async sendEmailOtp(email, fullName = '') {
     const response = await fetch(`${API_BASE_URL}/auth/send-email-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, fullName }),
     });
     const data = await response.json();
     if (!response.ok) {
@@ -69,6 +69,21 @@ export const authService = {
       err.minutesRemaining = data.minutesRemaining;
       err.attemptsRemaining = data.attemptsRemaining;
       throw err;
+    }
+    return data;
+  },
+
+  /**
+   * Validate a one-click email verification token from URL redirect
+   */
+  async verifySessionStatus(token) {
+    const response = await fetch(
+      `${API_BASE_URL}/auth/verify-session-status?token=${encodeURIComponent(token)}`,
+      { method: 'GET' }
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.valid) {
+      throw new Error(data.error || 'Verification link is invalid or expired.');
     }
     return data;
   },
